@@ -1,0 +1,12 @@
+$Users = Import-Csv "C:\Users\Math\Documents\MailUser\mailusers.csv"
+
+foreach ($User in $Users) {
+
+    $SecurePassword = ConvertTo-SecureString $User.Password -AsPlainText -Force
+
+    New-MailUser `
+        -Name $User.Name `
+        -ExternalEmailAddress $User.ExternalEmailAddress `
+        -MicrosoftOnlineServicesID $User.MicrosoftOnlineServicesID `
+        -Password $SecurePassword
+}
