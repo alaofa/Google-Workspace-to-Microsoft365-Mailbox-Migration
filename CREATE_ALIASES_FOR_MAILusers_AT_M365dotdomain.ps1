@@ -1,35 +1,38 @@
-# Import the same CSV used to create MailUsers
 $Users = Import-Csv "C:\Users\Math\Desktop\GOOGLE WORKSPACE MIGRATION\mailusers.csv"
 
 foreach ($User in $Users) {
 
-    # Get user email address from CSV
-    $UPN = $User.MicrosoftOnlineServicesID
-
-    # Generate Microsoft 365 routing alias
-    $Alias = $UPN -replace '@Contoso\.com$', '@m365.contoso.com'
-
     try {
 
-        # Retrieve existing MailUser
-        $MailUser = Get-MailUser -Identity $UPN -ErrorAction Stop
+        # Get existing MailUser
+        $MailUser = Get-MailUser -Identity $User.MicrosoftOnlineServicesID -ErrorAction Stop
 
-        # Skip if alias already exists
-        if ($MailUser.EmailAddresses -contains "smtp:$Alias") {
-            Write-Host "Already exists: $Alias" -ForegroundColor Yellow
-            continue
+        # Extract username
+        $Username = ($User.MicrosoftOnlineServicesID -split "@")[0]
+
+        # Generate new alias
+        $NewAlias = "$Username@m365.mathiaslab.online"
+
+        # Check if alias exists
+        if ($MailUser.EmailAddresses -contains "smtp:$NewAlias") {
+
+            Write-Host "Already exists: $NewAlias" -ForegroundColor Yellow
+
         }
+        else {
 
-        # Add SMTP alias
-        Set-MailUser `
-            -Identity $UPN `
-            -EmailAddresses @{Add="smtp:$Alias"} `
-            -ErrorAction Stop
+            # Add new alias
+            Set-MailUser -Identity $MailUser.Identity `
+                -EmailAddresses @{Add="smtp:$NewAlias"} `
+                -ErrorAction Stop
 
-        Write-Host "Successfully added: $Alias" -ForegroundColor Green
+            Write-Host "Added: $NewAlias" -ForegroundColor Green
+        }
 
     }
     catch {
-        Write-Host "Failed for ${UPN}: $_" -ForegroundColor Red
+
+        Write-Host "Failed: $($User.MicrosoftOnlineServicesID) - $($_.Exception.Message)" -ForegroundColor Red
+
     }
 }
